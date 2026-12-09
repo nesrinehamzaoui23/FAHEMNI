@@ -12,6 +12,8 @@ import WelcomeScreen from './src/pages/welcome';
 import ScanScreen from './src/pages/scan';
 import ResultScreen from './src/pages/result';
 import ProfileScreen from './src/pages/profile';
+import HistoryScreen from './src/pages/history'; // [IA]
+import SignsListScreen from './src/pages/signsList'; // [IA]
 
 const Stack = createNativeStackNavigator();
 
@@ -30,6 +32,8 @@ function Root() {
         <Stack.Screen name="Scan" component={ScanScreen} />
         <Stack.Screen name="Result" component={ResultScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
+        <Stack.Screen name="History" component={HistoryScreen} />
+        <Stack.Screen name="Signs" component={SignsListScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

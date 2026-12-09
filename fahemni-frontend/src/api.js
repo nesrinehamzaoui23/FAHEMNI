@@ -1,5 +1,5 @@
 // URL du backend : définie dans le fichier .env (EXPO_PUBLIC_API_URL)
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.160.206.236:5000';
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://192.168.1.9:5000';
 
 async function request(path, { method = 'POST', body, token } = {}) {
   const controller = new AbortController();

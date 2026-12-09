@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, StatusBar, Alert } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, StatusBar, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,6 +11,7 @@ import { colors } from '../colors';
 import { SPEED_50 } from '../signs';
 import { useAppTheme } from '../theme';
 import { useAuth } from '../auth';
+import { predictSign } from '../predict'; // [IA]
 
 export default function ScanScreen({ navigation }) {
   const { c, isDark } = useAppTheme();
@@ -19,20 +20,61 @@ export default function ScanScreen({ navigation }) {
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [lang, setLang] = useState('FR');
+  const cameraRef = useRef(null); // [IA]
+  const [busy, setBusy] = useState(false); // [IA] analyse en cours
 
-  // Plus tard : brancher ici ton modèle de reconnaissance (API / TFLite).
-  const capture = () => navigation.navigate('Result', { sign: SPEED_50, lang });
+  // [IA] Envoie la photo au serveur puis ouvre l'écran Résultat
+  const analyze = async (uri) => {
+    setBusy(true);
+    try {
+      const data = await predictSign(uri);
+      if (data.detected) {
+        navigation.navigate('Result', { sign: data.sign, lang, imageUri: uri });
+      } else {
+        Alert.alert('Aucun panneau', data.message || 'Aucun panneau reconnu. Rapproche-toi et réessaie.');
+      }
+    } catch (e) {
+      if (e.status === 401) {
+        Alert.alert('Session expirée', 'Reconnecte-toi.');
+        return;
+      }
+      // Serveur injoignable ou IA indisponible : l'app ne bloque pas, on propose le mode démo
+      Alert.alert('Analyse impossible', e.message, [
+        { text: 'OK', style: 'cancel' },
+        { text: 'Mode démo', onPress: () => navigation.navigate('Result', { sign: SPEED_50, lang, imageUri: uri }) },
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Prendre une photo avec la caméra
+  const capture = async () => {
+    if (busy) return;
+    if (!permission?.granted || !cameraRef.current) {
+      Alert.alert('Caméra', "Autorise d'abord l'accès à la caméra.");
+      return;
+    }
+    try {
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
+      await analyze(photo.uri);
+    } catch {
+      Alert.alert('Erreur', 'Impossible de prendre la photo.');
+    }
+  };
 
   // Importer une photo depuis la galerie
   const pickFromGallery = async () => {
+    if (busy) return;
+    let res;
     try {
-      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-      if (res.canceled) return;
-      // Plus tard : envoyer res.assets[0].uri au modèle de reconnaissance
-      navigation.navigate('Result', { sign: SPEED_50, lang, imageUri: res.assets[0].uri });
+      res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     } catch {
       Alert.alert('Erreur', "Impossible d'ouvrir la galerie.");
+      return;
     }
+    if (res.canceled) return;
+    await analyze(res.assets[0].uri); // [IA]
   };
 
   return (
@@ -56,7 +98,7 @@ export default function ScanScreen({ navigation }) {
       {/* Caméra */}
       <View style={styles.cameraWrap}>
         {permission?.granted ? (
-          <CameraView style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} />
+          <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} />
         ) : (
           <View style={styles.permission}>
             <Text style={styles.permText}>L&apos;accès à la caméra est nécessaire.</Text>
@@ -67,7 +109,11 @@ export default function ScanScreen({ navigation }) {
         <View style={styles.frameWrap} pointerEvents="none">
           <ScanFrame size={170} />
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>Panneau détecté</Text>
+            {busy ? (
+              <ActivityIndicator size="small" color={colors.night} />
+            ) : (
+              <Text style={styles.badgeText}>Vise un panneau</Text>
+            )}
           </View>
         </View>
       </View>
@@ -79,7 +125,7 @@ export default function ScanScreen({ navigation }) {
         <Pressable style={styles.roundBtn} onPress={pickFromGallery}>
           <Ionicons name="image-outline" size={22} color={c.text} />
         </Pressable>
-        <Pressable onPress={capture} style={styles.shutterOuter}>
+        <Pressable onPress={capture} disabled={busy} style={[styles.shutterOuter, busy && { opacity: 0.5 }]}>
           <View style={styles.shutterInner} />
         </Pressable>
         <Pressable style={styles.roundBtn} onPress={() => setTorch(!torch)}>
@@ -90,19 +136,20 @@ export default function ScanScreen({ navigation }) {
       {/* Barre d'onglets */}
       <View style={styles.tabs}>
         <Tab styles={styles} c={c} icon="scan" label="Scanner" active />
-        <Tab styles={styles} c={c} icon="grid-outline" label="Panneaux" />
-        <Tab styles={styles} c={c} icon="time-outline" label="Historique" />
+        <Tab styles={styles} c={c} icon="grid-outline" label="Panneaux" onPress={() => navigation.navigate('Signs')} />
+        <Tab styles={styles} c={c} icon="time-outline" label="Historique" onPress={() => navigation.navigate('History')} />
       </View>
     </SafeAreaView>
   );
 }
 
-function Tab({ icon, label, active, styles, c }) {
+function Tab({ icon, label, active, onPress, styles, c }) {
+  // [IA] onglet cliquable
   return (
-    <View style={styles.tab}>
+    <Pressable style={styles.tab} onPress={onPress} disabled={!onPress}>
       <Ionicons name={icon} size={20} color={active ? c.accentText : c.muted} />
       <Text style={[styles.tabText, active && { color: c.accentText }]}>{label}</Text>
-    </View>
+    </Pressable>
   );
 }
 
