@@ -6,6 +6,7 @@ from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
 from extensions import db, jwt
 from auth import auth_bp
+import models
 
 load_dotenv()
 

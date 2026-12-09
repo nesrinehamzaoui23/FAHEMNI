@@ -1,0 +1,284 @@
+[
+  {
+    "id": 0,
+    "raw": "Att-STOP",
+    "category": "Avertissement",
+    "label_fr": "STOP"
+  },
+  {
+    "id": 1,
+    "raw": "Att-cedez le passage",
+    "category": "Avertissement",
+    "label_fr": "cedez le passage"
+  },
+  {
+    "id": 2,
+    "raw": "Att-danger",
+    "category": "Avertissement",
+    "label_fr": "danger"
+  },
+  {
+    "id": 3,
+    "raw": "Att-eboulement",
+    "category": "Avertissement",
+    "label_fr": "eboulement"
+  },
+  {
+    "id": 4,
+    "raw": "Att-intersection ou vous etes prioritaire",
+    "category": "Avertissement",
+    "label_fr": "intersection ou vous etes prioritaire"
+  },
+  {
+    "id": 5,
+    "raw": "Att-passage animaux sauvages",
+    "category": "Avertissement",
+    "label_fr": "passage animaux sauvages"
+  },
+  {
+    "id": 6,
+    "raw": "Att-passage enfants",
+    "category": "Avertissement",
+    "label_fr": "passage enfants"
+  },
+  {
+    "id": 7,
+    "raw": "Att-passage pietons",
+    "category": "Avertissement",
+    "label_fr": "passage pietons"
+  },
+  {
+    "id": 8,
+    "raw": "Att-ralentisseurs",
+    "category": "Avertissement",
+    "label_fr": "ralentisseurs"
+  },
+  {
+    "id": 9,
+    "raw": "Att-rond point",
+    "category": "Avertissement",
+    "label_fr": "rond point"
+  },
+  {
+    "id": 10,
+    "raw": "Att-route a double voie",
+    "category": "Avertissement",
+    "label_fr": "route a double voie"
+  },
+  {
+    "id": 11,
+    "raw": "Att-route glissante",
+    "category": "Avertissement",
+    "label_fr": "route glissante"
+  },
+  {
+    "id": 12,
+    "raw": "Att-route prioritaire",
+    "category": "Avertissement",
+    "label_fr": "route prioritaire"
+  },
+  {
+    "id": 13,
+    "raw": "Att-succession de virages",
+    "category": "Avertissement",
+    "label_fr": "succession de virages"
+  },
+  {
+    "id": 14,
+    "raw": "Att-travaux",
+    "category": "Avertissement",
+    "label_fr": "travaux"
+  },
+  {
+    "id": 15,
+    "raw": "Att-virage a droite",
+    "category": "Avertissement",
+    "label_fr": "virage a droite"
+  },
+  {
+    "id": 16,
+    "raw": "Att-virage a gauche",
+    "category": "Avertissement",
+    "label_fr": "virage a gauche"
+  },
+  {
+    "id": 17,
+    "raw": "Feu rouge",
+    "category": "Feu",
+    "label_fr": "Feu rouge"
+  },
+  {
+    "id": 18,
+    "raw": "Feu vert",
+    "category": "Feu",
+    "label_fr": "Feu vert"
+  },
+  {
+    "id": 19,
+    "raw": "Indic-autoroute",
+    "category": "Indication",
+    "label_fr": "autoroute"
+  },
+  {
+    "id": 20,
+    "raw": "Indic-circulation a sens unique",
+    "category": "Indication",
+    "label_fr": "circulation a sens unique"
+  },
+  {
+    "id": 21,
+    "raw": "Indic-parking",
+    "category": "Indication",
+    "label_fr": "parking"
+  },
+  {
+    "id": 22,
+    "raw": "Indic-passage pietons",
+    "category": "Indication",
+    "label_fr": "passage pietons"
+  },
+  {
+    "id": 23,
+    "raw": "Indic-station bus",
+    "category": "Indication",
+    "label_fr": "station bus"
+  },
+  {
+    "id": 24,
+    "raw": "Inter-arret et stationnement",
+    "category": "Interdiction",
+    "label_fr": "arret et stationnement"
+  },
+  {
+    "id": 25,
+    "raw": "Inter-de depasser",
+    "category": "Interdiction",
+    "label_fr": "de depasser"
+  },
+  {
+    "id": 26,
+    "raw": "Inter-de faire demi-tour",
+    "category": "Interdiction",
+    "label_fr": "de faire demi-tour"
+  },
+  {
+    "id": 27,
+    "raw": "Inter-de tourner a droite",
+    "category": "Interdiction",
+    "label_fr": "de tourner a droite"
+  },
+  {
+    "id": 28,
+    "raw": "Inter-de tourner a gauche",
+    "category": "Interdiction",
+    "label_fr": "de tourner a gauche"
+  },
+  {
+    "id": 29,
+    "raw": "Inter-sens",
+    "category": "Interdiction",
+    "label_fr": "sens"
+  },
+  {
+    "id": 30,
+    "raw": "Inter-stationnement",
+    "category": "Interdiction",
+    "label_fr": "stationnement"
+  },
+  {
+    "id": 31,
+    "raw": "Inter-vitesse limitee a -100km-h-",
+    "category": "Interdiction",
+    "label_fr": "vitesse limitee a -100km-h-"
+  },
+  {
+    "id": 32,
+    "raw": "Inter-vitesse limitee a -120km-h-",
+    "category": "Interdiction",
+    "label_fr": "vitesse limitee a -120km-h-"
+  },
+  {
+    "id": 33,
+    "raw": "Inter-vitesse limitee a -20km-h-",
+    "category": "Interdiction",
+    "label_fr": "vitesse limitee a -20km-h-"
+  },
+  {
+    "id": 34,
+    "raw": "Inter-vitesse limitee a -30km-h-",
+    "category": "Interdiction",
+    "label_fr": "vitesse limitee a -30km-h-"
+  },
+  {
+    "id": 35,
+    "raw": "Inter-vitesse limitee a -40km-h-",
+    "category": "Interdiction",
+    "label_fr": "vitesse limitee a -40km-h-"
+  },
+  {
+    "id": 36,
+    "raw": "Inter-vitesse limitee a -50km-h-",
+    "category": "Interdiction",
+    "label_fr": "vitesse limitee a -50km-h-"
+  },
+  {
+    "id": 37,
+    "raw": "Inter-vitesse limitee a -60km-h-",
+    "category": "Interdiction",
+    "label_fr": "vitesse limitee a -60km-h-"
+  },
+  {
+    "id": 38,
+    "raw": "Inter-vitesse limitee a -80km-h-",
+    "category": "Interdiction",
+    "label_fr": "vitesse limitee a -80km-h-"
+  },
+  {
+    "id": 39,
+    "raw": "Oblig-continuez a droite",
+    "category": "Obligation",
+    "label_fr": "continuez a droite"
+  },
+  {
+    "id": 40,
+    "raw": "Oblig-continuez a gauche",
+    "category": "Obligation",
+    "label_fr": "continuez a gauche"
+  },
+  {
+    "id": 41,
+    "raw": "Oblig-continuez tout droit",
+    "category": "Obligation",
+    "label_fr": "continuez tout droit"
+  },
+  {
+    "id": 42,
+    "raw": "Oblig-continuez tout droit ou tournez a droite",
+    "category": "Obligation",
+    "label_fr": "continuez tout droit ou tournez a droite"
+  },
+  {
+    "id": 43,
+    "raw": "Oblig-continuez tout droit ou tournez a gauche",
+    "category": "Obligation",
+    "label_fr": "continuez tout droit ou tournez a gauche"
+  },
+  {
+    "id": 44,
+    "raw": "Oblig-tournez a droite",
+    "category": "Obligation",
+    "label_fr": "tournez a droite"
+  },
+  {
+    "id": 45,
+    "raw": "Oblig-tournez a gauche",
+    "category": "Obligation",
+    "label_fr": "tournez a gauche"
+  },
+  {
+    "id": 46,
+    "raw": "Oblig-tournez le rond point",
+    "category": "Obligation",
+    "label_fr": "tournez le rond point"
+  }
+]

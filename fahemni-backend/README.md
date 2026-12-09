@@ -1,3 +1,15 @@
+#Fahmni frontend (react native /expo)
+## telecharger les packages 
+  npx expo install expo-secure-store expo-image-picker
+
+  ## execution 
+    npx expo start -c 
+
+
+
+
+
+
 # Fahmni backend (Flask + SQLite)
 
 ## Lancer
