@@ -91,7 +91,8 @@ def test_model_unavailable_does_not_crash(client, token, monkeypatch):
     assert client.get("/api/health").status_code == 200
 
 
-def test_real_model_runs(client, token):
+def test_real_model_runs(client, token, monkeypatch):
     pytest.importorskip("ultralytics")
+    monkeypatch.setenv("AI_PROVIDER", "yolo")
     r = send(client, token)  # image noire : le vrai modele ne doit rien trouver
     assert r.status_code == 200 and r.get_json()["detected"] is False

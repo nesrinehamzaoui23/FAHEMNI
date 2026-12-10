@@ -61,7 +61,7 @@ def _save_upload(data, ext):
 
 @ai_bp.get("/status")
 def status():
-    return jsonify({"model": "yolo", "available": ai_service.is_available()})
+    return jsonify({"model": ai_service.provider(), "available": ai_service.is_available()})
 
 
 @ai_bp.get("/signs")
@@ -88,6 +88,9 @@ def predict():
         detections = ai_service.detect(data)
     except ai_service.BadImage:
         return _error("Image illisible.", 400)
+    except ai_service.AIBusy as e:
+        current_app.logger.warning("Quota IA atteint : %s", e)
+        return _error("Le service d'analyse est très sollicité (quota gratuit atteint). Réessaie dans une minute.", 429)
     except ai_service.AIUnavailable as e:
         current_app.logger.error("IA indisponible : %s", e)
         return _error("La reconnaissance n'est pas disponible sur le serveur.", 503)

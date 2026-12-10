@@ -1,12 +1,15 @@
-"""Reconnaissance des panneaux avec le modele YOLO (models/fahemni_yolo_best.pt).
+"""Reconnaissance des panneaux. Deux moteurs au choix (variable AI_PROVIDER dans .env) :
 
-- Le modele est charge une seule fois, au premier appel (pas au demarrage du serveur).
-- Si ultralytics n'est pas installe ou si le modele est absent, on leve AIUnavailable :
-  le reste de l'application (login, register...) continue de fonctionner.
+- "yolo"   : modèle entraîné par nous (models/fahemni_yolo_best.pt), tourne sur le serveur ;
+- "gemini" : API Gemini de Google (palier gratuit), aucun modèle à entraîner ni à héberger.
+
+Dans les deux cas, detect() renvoie la même liste, donc les routes et l'application ne changent pas.
 """
 import io
 import os
 import threading
+
+from services.errors import AIBusy, AIUnavailable, BadImage  # noqa: F401  (réexportés pour les routes et les tests)
 
 _BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_PATH = os.getenv("YOLO_MODEL_PATH", os.path.join(_BASE, "models", "fahemni_yolo_best.pt"))
@@ -16,12 +19,10 @@ _model = None
 _lock = threading.Lock()
 
 
-class AIUnavailable(Exception):
-    """Le modele ne peut pas etre utilise (librairie ou fichier manquant)."""
-
-
-class BadImage(Exception):
-    """Le fichier envoye n'est pas une image lisible."""
+def provider():
+    """Moteur actif. Lu à chaque appel : le fichier .env est chargé après les imports."""
+    value = os.getenv("AI_PROVIDER", "yolo").strip().lower()
+    return value if value in ("yolo", "gemini") else "yolo"
 
 
 def _get_model():
@@ -41,6 +42,10 @@ def _get_model():
 
 
 def is_available():
+    if provider() == "gemini":
+        from services import gemini_service
+
+        return gemini_service.is_configured()
     try:
         _get_model()
         return True
@@ -61,6 +66,11 @@ def detect(image_bytes):
         img = ImageOps.exif_transpose(img).convert("RGB")  # photos de telephone parfois tournees
     except Exception as e:
         raise BadImage("Image illisible.") from e
+
+    if provider() == "gemini":
+        from services import gemini_service
+
+        return gemini_service.detect(img)
 
     model = _get_model()
     result = model.predict(img, conf=MIN_CONFIDENCE, verbose=False)[0]

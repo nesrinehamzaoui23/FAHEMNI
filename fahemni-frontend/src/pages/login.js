@@ -70,7 +70,7 @@ export default function LoginScreen({ navigation, route }) {
               <Input label="Password" icon="lock-closed-outline" placeholder="Your password" secure
                 value={password} onChangeText={setPassword} error={errors.password} />
 
-              <Pressable style={styles.forgot}>
+              <Pressable style={styles.forgot} onPress={() => navigation.navigate('ForgotPassword', { email })}>
                 <Text style={styles.link}>Forgot Password?</Text>
               </Pressable>
               {!!serverError && <Text style={styles.serverError}>{serverError}</Text>}

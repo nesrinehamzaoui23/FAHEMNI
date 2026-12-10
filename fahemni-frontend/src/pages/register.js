@@ -73,7 +73,7 @@ export default function RegisterScreen({ navigation }) {
                 {agree && <Ionicons name="checkmark" size={16} color={colors.night} />}
               </View>
               <Text style={styles.terms}>
-                I agree to the <Text style={styles.link}>Terms and Conditions</Text>
+                I agree to the <Text style={styles.link} onPress={() => navigation.navigate('Terms')}>Terms and Conditions</Text>
               </Text>
             </Pressable>
             {!!errors.terms && <Text style={styles.error}>{errors.terms}</Text>}

@@ -7,6 +7,7 @@ from werkzeug.exceptions import HTTPException
 from extensions import db, jwt
 from auth import auth_bp
 from routes.ai_routes import ai_bp  # [IA] reconnaissance des panneaux
+from routes.reset_routes import reset_bp  # [RESET] mot de passe oublie
 import models
 
 load_dotenv()
@@ -29,6 +30,8 @@ def create_app(test_config=None):
     jwt.init_app(app)
     app.register_blueprint(auth_bp)
     app.register_blueprint(ai_bp)  # [IA]
+    app.register_blueprint(reset_bp)  # [RESET]
+
     with app.app_context():
         db.create_all()  # creates the SQLite file and the users table
 
