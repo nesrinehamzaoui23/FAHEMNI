@@ -9,9 +9,11 @@ import { validateEmail, validatePassword, validateConfirm } from '../validation'
 import { colors } from '../colors';
 import { useAppTheme } from '../theme';
 import { requestResetCode, resetPassword } from '../passwordReset';
+import { useLang } from '../i18n';
 
 export default function ForgotPasswordScreen({ navigation, route }) {
   const { c, isDark } = useAppTheme();
+  const { t, tMsg, dir } = useLang();
   const styles = useMemo(() => makeStyles(c), [c]);
   const [step, setStep] = useState(1); // 1 = e-mail, 2 = code + nouveau mot de passe
   const [email, setEmail] = useState(route.params?.email ?? '');
@@ -55,7 +57,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
     setLoading(true);
     try {
       await resetPassword(email.trim(), code.trim(), password);
-      Alert.alert('Password updated', 'You can now log in with your new password.');
+      Alert.alert(t('forgot.doneTitle'), t('forgot.doneMsg'));
       navigation.replace('Login', { email: email.trim() });
     } catch (err) {
       setErrors(err.fields || {});
@@ -68,11 +70,11 @@ export default function ForgotPasswordScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
+      <View style={[styles.header, dir.row]}>
         <Pressable style={styles.back} onPress={() => (step === 2 ? setStep(1) : navigation.goBack())}>
-          <Ionicons name="chevron-back" size={22} color={c.text} />
+          <Ionicons name={dir.back} size={22} color={c.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>Forgot Password</Text>
+        <Text style={styles.headerTitle}>{t('forgot.header')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -84,28 +86,28 @@ export default function ForgotPasswordScreen({ navigation, route }) {
 
           {step === 1 ? (
             <>
-              <Text style={styles.title}>Reset your password</Text>
-              <Text style={styles.sub}>Enter your account email. We will send you a 6-digit code.</Text>
-              <Input label="Email" icon="mail-outline" placeholder="you@example.com" keyboardType="email-address"
+              <Text style={styles.title}>{t('forgot.title1')}</Text>
+              <Text style={styles.sub}>{t('forgot.sub1')}</Text>
+              <Input label={t('field.email')} icon="mail-outline" placeholder="you@example.com" keyboardType="email-address"
                 value={email} onChangeText={setEmail} error={errors.email} />
-              {!!serverError && <Text style={styles.serverError}>{serverError}</Text>}
-              <Button label={loading ? 'Please wait...' : 'Send code'} onPress={sendCode} />
+              {!!serverError && <Text style={styles.serverError}>{tMsg(serverError)}</Text>}
+              <Button label={loading ? t('wait') : t('forgot.send')} onPress={sendCode} />
             </>
           ) : (
             <>
-              <Text style={styles.title}>Enter the code</Text>
-              <Text style={styles.sub}>{info || 'Check your inbox (and spam folder).'}</Text>
+              <Text style={styles.title}>{t('forgot.title2')}</Text>
+              <Text style={styles.sub}>{info ? tMsg(info) : t('forgot.sub2')}</Text>
               <Text style={styles.email}>{email.trim()}</Text>
-              <Input label="Code" icon="keypad-outline" placeholder="123456" keyboardType="number-pad" maxLength={6}
+              <Input label={t('forgot.code')} icon="keypad-outline" placeholder="123456" keyboardType="number-pad" maxLength={6}
                 value={code} onChangeText={setCode} error={errors.code} />
-              <Input label="New password" icon="lock-closed-outline" placeholder="At least 8 characters" secure
+              <Input label={t('forgot.newPassword')} icon="lock-closed-outline" placeholder={t('register.passwordPh')} secure
                 value={password} onChangeText={setPassword} error={errors.password} />
-              <Input label="Confirm password" icon="lock-closed-outline" placeholder="Repeat the password" secure
+              <Input label={t('forgot.confirm')} icon="lock-closed-outline" placeholder={t('forgot.confirmPh')} secure
                 value={confirm} onChangeText={setConfirm} error={errors.confirm} />
-              {!!serverError && <Text style={styles.serverError}>{serverError}</Text>}
-              <Button label={loading ? 'Please wait...' : 'Change password'} onPress={submitNewPassword} />
+              {!!serverError && <Text style={styles.serverError}>{tMsg(serverError)}</Text>}
+              <Button label={loading ? t('wait') : t('forgot.change')} onPress={submitNewPassword} />
               <Pressable onPress={sendCode} style={{ marginTop: 18, alignSelf: 'center' }}>
-                <Text style={styles.link}>Resend code</Text>
+                <Text style={styles.link}>{t('forgot.resend')}</Text>
               </Pressable>
             </>
           )}

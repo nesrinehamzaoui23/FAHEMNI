@@ -6,9 +6,12 @@ import Avatar from '../components/avatar';
 import { colors } from '../colors';
 import { useAppTheme } from '../theme';
 import { useAuth } from '../auth';
+import { useLang } from '../i18n';
+import LangSwitch from '../components/langSwitch';
 
 export default function ProfileScreen({ navigation }) {
   const { c, isDark, toggle } = useAppTheme();
+  const { t, dir } = useLang();
   const { user, signOut } = useAuth();
   const styles = useMemo(() => makeStyles(c), [c]);
 
@@ -18,37 +21,44 @@ export default function ProfileScreen({ navigation }) {
   };
 
   const confirmLogout = () =>
-    Alert.alert('Log out', 'Are you sure you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: doLogout },
+    Alert.alert(t('profile.logout'), t('profile.logoutConfirm'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('profile.logout'), style: 'destructive', onPress: doLogout },
     ]);
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={styles.header}>
+      <View style={[styles.header, dir.row]}>
         <Pressable style={styles.back} onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={22} color={c.text} />
+          <Ionicons name={dir.back} size={22} color={c.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>Profile</Text>
+        <Text style={styles.headerTitle}>{t('profile.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <View style={styles.identity}>
         <Avatar name={user?.name} size={96} />
-        <Text style={styles.name}>{user?.name ?? 'Guest'}</Text>
+        <Text style={styles.name}>{user?.name ?? t('profile.guest')}</Text>
         <Text style={styles.email}>{user?.email ?? ''}</Text>
       </View>
 
       <View style={styles.card}>
-        <Row styles={styles} c={c} icon="person-outline" label="Full name" value={user?.name} />
+        <Row styles={styles} c={c} dir={dir} icon="person-outline" label={t('register.name')} value={user?.name} />
         <View style={styles.sep} />
-        <Row styles={styles} c={c} icon="mail-outline" label="Email" value={user?.email} />
+        <Row styles={styles} c={c} dir={dir} icon="mail-outline" label={t('field.email')} value={user?.email} />
         <View style={styles.sep} />
-        <View style={styles.row}>
+        {/* Choix de la langue de toute l'application */}
+        <View style={[styles.row, dir.row]}>
+          <Ionicons name="language-outline" size={20} color={c.accentText} />
+          <Text style={[styles.label, dir.text, { flex: 1 }]}>{t('lang.label')}</Text>
+          <LangSwitch style={{ alignSelf: 'auto' }} />
+        </View>
+        <View style={styles.sep} />
+        <View style={[styles.row, dir.row]}>
           <Ionicons name={isDark ? 'moon-outline' : 'sunny-outline'} size={20} color={c.accentText} />
-          <Text style={[styles.label, { flex: 1 }]}>Dark mode</Text>
+          <Text style={[styles.label, dir.text, { flex: 1 }]}>{t('profile.dark')}</Text>
           <Switch
             value={isDark}
             onValueChange={toggle}
@@ -60,19 +70,19 @@ export default function ProfileScreen({ navigation }) {
 
       <Pressable style={({ pressed }) => [styles.logout, pressed && { opacity: 0.8 }]} onPress={confirmLogout}>
         <Ionicons name="log-out-outline" size={20} color={colors.red} />
-        <Text style={styles.logoutText}>Log out</Text>
+        <Text style={styles.logoutText}>{t('profile.logout')}</Text>
       </Pressable>
     </SafeAreaView>
   );
 }
 
-function Row({ icon, label, value, styles, c }) {
+function Row({ icon, label, value, styles, c, dir }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, dir.row]}>
       <Ionicons name={icon} size={20} color={c.accentText} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.small}>{label}</Text>
-        <Text style={styles.label}>{value ?? '-'}</Text>
+        <Text style={[styles.small, dir.text]}>{label}</Text>
+        <Text style={[styles.label, dir.text]}>{value ?? '-'}</Text>
       </View>
     </View>
   );

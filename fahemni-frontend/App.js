@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider, useAppTheme } from './src/theme';
 import { AuthProvider } from './src/auth';
+import { LanguageProvider } from './src/i18n';
 import SplashScreen from './src/pages/splash';
 import LoginScreen from './src/pages/login';
 import RegisterScreen from './src/pages/register';
@@ -49,9 +50,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AuthProvider>
-          <Root />
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <Root />
+          </AuthProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

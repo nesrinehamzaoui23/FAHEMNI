@@ -11,4 +11,6 @@ export const SPEED_50 = {
     'Le 50 km/h est la limite courante en agglomération.',
     "Dépasser la limite expose à une sanction et augmente le risque d'accident.",
   ],
+  meaningAr: 'يُمنع تجاوز سرعة 50 كم/س ابتداءً من هذه العلامة، إلى غاية علامة نهاية التحديد أو علامة سرعة جديدة.',
+  tipsAr: ['سرعة 50 كم/س هي الحد المعتاد داخل المناطق العمرانية.', 'تجاوز السرعة المحددة يعرّضك لعقوبة ويزيد من خطر الحوادث.'],
 };

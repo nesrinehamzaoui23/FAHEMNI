@@ -37,6 +37,8 @@ def _to_app_sign(info, confidence):
         "reliability": round(confidence * 100),
         "meaning": info["meaning"],
         "tips": info["tips"],
+        "meaningAr": info["meaning_ar"],
+        "tipsAr": info["tips_ar"],
     }
 
 

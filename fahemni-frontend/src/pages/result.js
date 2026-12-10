@@ -1,105 +1,129 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Share, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '../components/button';
+import SignBadge from '../components/signBadge';
+import DetectedSign from '../components/detectedSign';
 import { colors } from '../colors';
 import { useAppTheme } from '../theme';
+import { useLang, signText } from '../i18n';
+import { speak, stop } from '../speech';
 
-function SpeedSign({ value, size = 120, styles }) {
-  return (
-    <View style={[styles.signOuter, { width: size, height: size, borderRadius: size / 2 }]}>
-      <View
-        style={[
-          styles.signInner,
-          { width: size * 0.74, height: size * 0.74, borderRadius: size * 0.37 },
-        ]}
-      >
-        <Text style={{ fontSize: size * 0.3, fontWeight: '800', color: colors.night }}>{value}</Text>
-      </View>
-    </View>
-  );
+// Panneau dessiné avec sa forme réelle (triangle, rond, octogone...) au lieu d'un rond rouge fixe
+function SpeedSign({ sign, size = 120 }) {
+  return <SignBadge value={sign.value} category={sign.category} id={sign.id} size={size} />;
 }
 
 export default function ResultScreen({ navigation, route }) {
-  const { sign, lang, imageUri } = route.params;
+  const { sign, imageUri, imageSize } = route.params; // la langue vient de l'état global (useLang), plus du paramètre
   const { c } = useAppTheme();
+  const { lang, t, tCat, dir, isRTL } = useLang();
   const styles = useMemo(() => makeStyles(c), [c]);
   const [saved, setSaved] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const txt = signText(sign, lang);
+
+  useEffect(() => () => stop(), []); // coupe la voix en quittant l'écran
 
   const listen = () => {
-    Speech.stop();
-    if (lang === 'AR') Speech.speak(sign.titleAr, { language: 'ar' });
-    else Speech.speak(`${sign.title}. ${sign.meaning}`, { language: 'fr-FR' });
+    if (speaking) {
+      stop();
+      setSpeaking(false);
+      return;
+    }
+    speak(`${txt.title}. ${txt.meaning}`, lang, {
+      onStart: () => setSpeaking(true),
+      onEnd: () => setSpeaking(false),
+    });
   };
 
-  const share = () => Share.share({ message: `${sign.title} — ${sign.meaning}` });
+  const share = () => Share.share({ message: `${txt.title} — ${txt.meaning}` });
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
         {/* Haut */}
         <View style={styles.top}>
-          <Pressable style={styles.back} onPress={() => navigation.goBack()}>
-            <Ionicons name="chevron-back" size={22} color={c.text} />
+          <Pressable style={[styles.back, isRTL && { left: undefined, right: 16 }]} onPress={() => navigation.goBack()}>
+            <Ionicons name={dir.back} size={22} color={c.text} />
           </Pressable>
           {/* Miniature de la photo importée depuis la galerie */}
-          {!!imageUri && <Image source={{ uri: imageUri }} style={styles.thumb} />}
+          {!!imageUri && <Image source={{ uri: imageUri }} style={[styles.thumb, isRTL && { right: undefined, left: 16 }]} />}
           <View style={styles.signPole}>
-            <SpeedSign value={sign.value} styles={styles} />
+            {/* La vraie plaque détectée dans la photo ; sinon (historique, démo) le dessin réaliste */}
+            {imageUri && sign.box ? (
+              <DetectedSign
+                uri={imageUri}
+                box={sign.box}
+                width={imageSize?.width}
+                height={imageSize?.height}
+                size={150}
+                style={styles.detected}
+                fallback={<SpeedSign sign={sign} />}
+              />
+            ) : (
+              <SpeedSign sign={sign} />
+            )}
             <View style={styles.pole} />
           </View>
         </View>
 
         {/* Carte */}
         <View style={styles.card}>
-          <View style={styles.tag}>
+          <View style={[styles.tag, dir.row, dir.start]}>
             <Ionicons name="ellipse" size={8} color={colors.red} />
-            <Text style={styles.tagText}>{sign.category}</Text>
+            <Text style={styles.tagText}>{tCat(sign.category)}</Text>
           </View>
 
-          <View style={styles.titleRow}>
-            <SpeedSign value={sign.value} size={40} styles={styles} />
-            <Text style={styles.title}>{sign.title}</Text>
+          <View style={[styles.titleRow, dir.row]}>
+            <Text style={[styles.title, dir.text]}>{txt.title}</Text>
           </View>
-          <Text style={styles.titleAr}>{sign.titleAr}</Text>
+          <Text style={[styles.titleAr, isRTL && { writingDirection: 'ltr' }]}>{txt.other}</Text>
 
-          <View style={styles.reliabRow}>
-            <Text style={styles.reliabLabel}>Fiabilité</Text>
+          <View style={[styles.reliabRow, dir.row]}>
+            <Text style={styles.reliabLabel}>{t('result.reliability')}</Text>
             <View style={styles.barBg}>
               <View style={[styles.barFill, { width: `${sign.reliability}%` }]} />
             </View>
             <Text style={styles.reliabValue}>{sign.reliability} %</Text>
           </View>
 
-          <Text style={styles.section}>SIGNIFICATION</Text>
+          {/* letterSpacing coupe les lettres arabes liées : on l'enlève en arabe */}
+          <Text style={[styles.section, dir.text, isRTL && { letterSpacing: 0 }]}>{t('result.meaning')}</Text>
           <View style={styles.meaningBox}>
-            <Text style={styles.meaning}>{sign.meaning}</Text>
+            <Text style={[styles.meaning, dir.text]}>{txt.meaning}</Text>
           </View>
 
-          <Text style={styles.section}>À RETENIR</Text>
-          {sign.tips.map((t) => (
-            <View key={t} style={styles.tipRow}>
+          <Text style={[styles.section, dir.text, isRTL && { letterSpacing: 0 }]}>{t('result.tips')}</Text>
+          {txt.tips.map((tip) => (
+            <View key={tip} style={[styles.tipRow, dir.row]}>
               <View style={styles.dot} />
-              <Text style={styles.tip}>{t}</Text>
+              <Text style={[styles.tip, dir.text]}>{tip}</Text>
             </View>
           ))}
 
-          <View style={styles.actions}>
-            <ActionBtn styles={styles} c={c} icon="volume-medium-outline" label="Écouter" onPress={listen} />
+          <View style={[styles.actions, dir.row]}>
+            <ActionBtn
+              styles={styles}
+              c={c}
+              icon={speaking ? 'stop-circle-outline' : 'volume-high-outline'}
+              label={speaking ? t('stop') : t('listen')}
+              onPress={listen}
+              active={speaking}
+            />
             <ActionBtn
               styles={styles}
               c={c}
               icon={saved ? 'bookmark' : 'bookmark-outline'}
-              label="Garder"
+              label={t('result.keep')}
               onPress={() => setSaved(!saved)}
             />
-            <ActionBtn styles={styles} c={c} icon="share-social-outline" label="Partager" onPress={share} />
+            <ActionBtn styles={styles} c={c} icon="share-social-outline" label={t('result.share')} onPress={share} />
           </View>
 
           <Button
-            label="Scanner un autre panneau"
+            label={t('result.again')}
             onPress={() => navigation.goBack()}
             style={{ marginTop: 14 }}
           />
@@ -109,11 +133,11 @@ export default function ResultScreen({ navigation, route }) {
   );
 }
 
-function ActionBtn({ icon, label, onPress, styles, c }) {
+function ActionBtn({ icon, label, onPress, styles, c, active }) {
   return (
-    <Pressable style={styles.action} onPress={onPress}>
-      <Ionicons name={icon} size={18} color={c.text} />
-      <Text style={styles.actionText}>{label}</Text>
+    <Pressable style={[styles.action, active && styles.actionActive]} onPress={onPress}>
+      <Ionicons name={icon} size={18} color={active ? colors.night : c.text} />
+      <Text style={[styles.actionText, active && { color: colors.night }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -147,8 +171,7 @@ const makeStyles = (c) =>
     },
     signPole: { alignItems: 'center' },
     pole: { width: 6, height: 50, backgroundColor: '#9AA7B5' },
-    signOuter: { backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' },
-    signInner: { backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+    detected: { borderWidth: 3, borderColor: colors.white, boxShadow: '0 6px 16px rgba(16, 42, 67, 0.25)' },
     card: {
       backgroundColor: c.surface,
       borderTopLeftRadius: 24,
@@ -194,5 +217,6 @@ const makeStyles = (c) =>
       borderRadius: 10,
       paddingVertical: 11,
     },
+    actionActive: { backgroundColor: colors.yellow, borderColor: colors.yellow },
     actionText: { fontSize: 12, color: c.text, fontWeight: '600' },
   });

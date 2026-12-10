@@ -9,9 +9,12 @@ import { validateEmail, validatePassword, validateName, validateConfirm } from '
 import { colors } from '../colors';
 import { register } from '../api';
 import { useAppTheme } from '../theme';
+import { useLang } from '../i18n';
+import LangSwitch from '../components/langSwitch';
 
 export default function RegisterScreen({ navigation }) {
   const { c, isDark } = useAppTheme();
+  const { t, tMsg, dir, isRTL } = useLang();
   const styles = useMemo(() => makeStyles(c), [c]);
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
   const [agree, setAgree] = useState(false);
@@ -51,39 +54,43 @@ export default function RegisterScreen({ navigation }) {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <LangSwitch style={{ marginTop: 6 }} />
           <View style={styles.logo}>
             <LogoMark size={70} />
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.title}>Create Your Account</Text>
-            <Text style={styles.sub}>Join Fahmni and make learning easier.</Text>
+            <Text style={[styles.title, dir.text]}>{t('register.title')}</Text>
+            <Text style={[styles.sub, dir.text]}>{t('register.sub')}</Text>
 
-            <Input label="Full Name" icon="person-outline" placeholder="Your full name" autoCapitalize="words"
+            <Input label={t('register.name')} icon="person-outline" placeholder={t('register.namePh')} autoCapitalize="words"
               value={form.name} onChangeText={set('name')} error={errors.name} />
-            <Input label="Email" icon="mail-outline" placeholder="you@example.com" keyboardType="email-address"
+            <Input label={t('field.email')} icon="mail-outline" placeholder="you@example.com" keyboardType="email-address"
               value={form.email} onChangeText={set('email')} error={errors.email} />
-            <Input label="Password" icon="lock-closed-outline" placeholder="At least 8 characters" secure
+            <Input label={t('field.password')} icon="lock-closed-outline" placeholder={t('register.passwordPh')} secure
               value={form.password} onChangeText={set('password')} error={errors.password} />
-            <Input label="Confirm Password" icon="shield-checkmark-outline" placeholder="Repeat your password" secure
+            <Input label={t('register.confirm')} icon="shield-checkmark-outline" placeholder={t('register.confirmPh')} secure
               value={form.confirm} onChangeText={set('confirm')} error={errors.confirm} />
 
-            <Pressable style={styles.check} onPress={() => setAgree(!agree)}>
+            <Pressable style={[styles.check, dir.row]} onPress={() => setAgree(!agree)}>
               <View style={[styles.box, agree && { backgroundColor: colors.yellow, borderColor: colors.yellow }]}>
                 {agree && <Ionicons name="checkmark" size={16} color={colors.night} />}
               </View>
-              <Text style={styles.terms}>
-                I agree to the <Text style={styles.link} onPress={() => navigation.navigate('Terms')}>Terms and Conditions</Text>
+              <Text style={[styles.terms, dir.text]}>
+                {t('register.agree')}
+                <Text style={styles.link} onPress={() => navigation.navigate('Terms')}>{t('register.terms')}</Text>
               </Text>
             </Pressable>
-            {!!errors.terms && <Text style={styles.error}>{errors.terms}</Text>}
-            {!!serverError && <Text style={styles.serverError}>{serverError}</Text>}
-            <Button label={loading ? 'Please wait...' : 'Create Account'} onPress={submit} style={{ marginTop: 18 }} />
+            {!!errors.terms && (
+              <Text style={[styles.error, dir.text, isRTL && { marginLeft: 0, marginRight: 4 }]}>{tMsg(errors.terms)}</Text>
+            )}
+            {!!serverError && <Text style={styles.serverError}>{tMsg(serverError)}</Text>}
+            <Button label={loading ? t('wait') : t('register.submit')} onPress={submit} style={{ marginTop: 18 }} />
 
-            <View style={styles.row}>
-              <Text style={styles.muted}>Already have an account? </Text>
+            <View style={[styles.row, dir.row]}>
+              <Text style={styles.muted}>{t('register.haveAccount')}</Text>
               <Pressable onPress={() => navigation.replace('Login')}>
-                <Text style={styles.link}>Login</Text>
+                <Text style={styles.link}>{t('login.submit')}</Text>
               </Pressable>
             </View>
           </View>

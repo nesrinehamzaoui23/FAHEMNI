@@ -9,14 +9,15 @@ import Button from '../components/button';
 import { colors } from '../colors';
 import { useAppTheme } from '../theme';
 import { getHistory } from '../predict';
+import { useLang, signText } from '../i18n';
 
 // La date du serveur est en UTC sans fuseau ("2026-12-09T18:20:31.123456") -> heure locale du téléphone
-function formatDate(iso) {
+function formatDate(iso, at = 'à') {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || '');
   if (!m) return '';
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
   const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} à ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${at} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 // Une photo peut contenir plusieurs panneaux : on garde le plus sûr par analyse
@@ -38,13 +39,14 @@ export default function HistoryScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const { lang, t, tMsg, dir, isRTL } = useLang();
 
   const load = useCallback(async () => {
     setError('');
     try {
       setItems(onePerAnalysis(await getHistory()));
     } catch (e) {
-      setError(e.status === 401 ? 'Session expirée, reconnecte-toi.' : e.message);
+      setError(e.status === 401 ? 'expired' : e.message);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -60,29 +62,29 @@ export default function HistoryScreen({ navigation }) {
 
   const renderItem = ({ item }) => (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
-      onPress={() => navigation.navigate('Result', { sign: item.app_sign, lang: 'FR' })}
+      style={({ pressed }) => [styles.row, dir.row, pressed && { opacity: 0.8 }]}
+      onPress={() => navigation.navigate('Result', { sign: item.app_sign, lang })}
     >
-      <SignBadge value={item.app_sign.value} category={item.app_sign.category} />
+      <SignBadge value={item.app_sign.value} category={item.app_sign.category} id={item.app_sign.id} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.title} numberOfLines={2}>
-          {item.app_sign.title}
+        <Text style={[styles.title, dir.text]} numberOfLines={2}>
+          {signText(item.app_sign, lang).title}
         </Text>
-        <Text style={styles.date}>{formatDate(item.created_at)}</Text>
+        <Text style={[styles.date, dir.text]}>{formatDate(item.created_at, t('history.at'))}</Text>
       </View>
       <Text style={styles.conf}>{item.app_sign.reliability} %</Text>
-      <Ionicons name="chevron-forward" size={18} color={c.muted} />
+      <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={c.muted} />
     </Pressable>
   );
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
+      <View style={[styles.header, dir.row]}>
         <Pressable style={styles.back} onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={22} color={c.text} />
+          <Ionicons name={dir.back} size={22} color={c.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>Historique</Text>
+        <Text style={styles.headerTitle}>{t('history.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -90,8 +92,8 @@ export default function HistoryScreen({ navigation }) {
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.yellow} />
       ) : error ? (
         <View style={styles.center}>
-          <Text style={styles.empty}>{error}</Text>
-          <Button label="Réessayer" onPress={() => { setLoading(true); load(); }} style={{ paddingHorizontal: 30 }} />
+          <Text style={styles.empty}>{error === 'expired' ? t('history.expired') : tMsg(error)}</Text>
+          <Button label={t('retry')} onPress={() => { setLoading(true); load(); }} style={{ paddingHorizontal: 30 }} />
         </View>
       ) : (
         <FlatList
@@ -104,7 +106,7 @@ export default function HistoryScreen({ navigation }) {
           ListEmptyComponent={
             <View style={styles.center}>
               <Ionicons name="time-outline" size={44} color={c.muted} />
-              <Text style={styles.empty}>Aucune analyse pour l&apos;instant.{'\n'}Scanne un panneau pour commencer.</Text>
+              <Text style={styles.empty}>{t('history.empty')}</Text>
             </View>
           }
         />

@@ -12,6 +12,7 @@ import { SPEED_50 } from '../signs';
 import { useAppTheme } from '../theme';
 import { useAuth } from '../auth';
 import { predictSign } from '../predict'; // [IA]
+import { useLang } from '../i18n';
 
 export default function ScanScreen({ navigation }) {
   const { c, isDark } = useAppTheme();
@@ -19,29 +20,30 @@ export default function ScanScreen({ navigation }) {
   const styles = useMemo(() => makeStyles(c), [c]);
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
-  const [lang, setLang] = useState('FR');
+  const { lang, setLang, t, tMsg, dir } = useLang(); // langue globale (partagée et mémorisée)
   const cameraRef = useRef(null); // [IA]
   const [busy, setBusy] = useState(false); // [IA] analyse en cours
 
   // [IA] Envoie la photo au serveur puis ouvre l'écran Résultat
-  const analyze = async (uri) => {
+  // imageSize = { width, height } de la photo, pour recadrer le panneau détecté
+  const analyze = async (uri, imageSize) => {
     setBusy(true);
     try {
       const data = await predictSign(uri);
       if (data.detected) {
-        navigation.navigate('Result', { sign: data.sign, lang, imageUri: uri });
+        navigation.navigate('Result', { sign: data.sign, lang, imageUri: uri, imageSize });
       } else {
-        Alert.alert('Aucun panneau', data.message || 'Aucun panneau reconnu. Rapproche-toi et réessaie.');
+        Alert.alert(t('scan.noSign'), data.message ? tMsg(data.message) : t('scan.noSignMsg'));
       }
     } catch (e) {
       if (e.status === 401) {
-        Alert.alert('Session expirée', 'Reconnecte-toi.');
+        Alert.alert(t('scan.expired'), t('scan.expiredMsg'));
         return;
       }
       // Serveur injoignable ou IA indisponible : l'app ne bloque pas, on propose le mode démo
-      Alert.alert('Analyse impossible', e.message, [
+      Alert.alert(t('scan.failed'), tMsg(e.message), [
         { text: 'OK', style: 'cancel' },
-        { text: 'Mode démo', onPress: () => navigation.navigate('Result', { sign: SPEED_50, lang, imageUri: uri }) },
+        { text: t('scan.demo'), onPress: () => navigation.navigate('Result', { sign: SPEED_50, lang, imageUri: uri }) },
       ]);
     } finally {
       setBusy(false);
@@ -52,14 +54,14 @@ export default function ScanScreen({ navigation }) {
   const capture = async () => {
     if (busy) return;
     if (!permission?.granted || !cameraRef.current) {
-      Alert.alert('Caméra', "Autorise d'abord l'accès à la caméra.");
+      Alert.alert(t('scan.cameraTitle'), t('scan.cameraAllow'));
       return;
     }
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
-      await analyze(photo.uri);
+      await analyze(photo.uri, { width: photo.width, height: photo.height });
     } catch {
-      Alert.alert('Erreur', 'Impossible de prendre la photo.');
+      Alert.alert(t('error'), t('scan.photoFail'));
     }
   };
 
@@ -70,11 +72,12 @@ export default function ScanScreen({ navigation }) {
     try {
       res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     } catch {
-      Alert.alert('Erreur', "Impossible d'ouvrir la galerie.");
+      Alert.alert(t('error'), t('scan.galleryFail'));
       return;
     }
     if (res.canceled) return;
-    await analyze(res.assets[0].uri); // [IA]
+    const asset = res.assets[0];
+    await analyze(asset.uri, { width: asset.width, height: asset.height }); // [IA]
   };
 
   return (
@@ -82,12 +85,12 @@ export default function ScanScreen({ navigation }) {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.brand}>
+      <View style={[styles.header, dir.row]}>
+        <View style={[styles.brand, dir.row]}>
           <MaterialCommunityIcons name="line-scan" size={22} color={c.accentText} />
           <Text style={styles.brandText}>Fahemni</Text>
         </View>
-        <View style={styles.right}>
+        <View style={[styles.right, dir.row]}>
           <Pressable style={styles.langBtn} onPress={() => setLang(lang === 'FR' ? 'AR' : 'FR')}>
             <Text style={styles.langText}>{lang === 'FR' ? 'FR | عربي' : 'عربي | FR'}</Text>
           </Pressable>
@@ -101,8 +104,8 @@ export default function ScanScreen({ navigation }) {
           <CameraView ref={cameraRef} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} />
         ) : (
           <View style={styles.permission}>
-            <Text style={styles.permText}>L&apos;accès à la caméra est nécessaire.</Text>
-            <Button label="Autoriser" onPress={requestPermission} style={{ paddingHorizontal: 24 }} />
+            <Text style={styles.permText}>{t('scan.camera')}</Text>
+            <Button label={t('scan.allow')} onPress={requestPermission} style={{ paddingHorizontal: 24 }} />
           </View>
         )}
 
@@ -112,13 +115,13 @@ export default function ScanScreen({ navigation }) {
             {busy ? (
               <ActivityIndicator size="small" color={colors.night} />
             ) : (
-              <Text style={styles.badgeText}>Vise un panneau</Text>
+              <Text style={styles.badgeText}>{t('scan.aim')}</Text>
             )}
           </View>
         </View>
       </View>
 
-      <Text style={styles.hint}>Place le panneau au centre du cadre</Text>
+      <Text style={styles.hint}>{t('scan.hint')}</Text>
 
       {/* Contrôles */}
       <View style={styles.controls}>
@@ -134,10 +137,10 @@ export default function ScanScreen({ navigation }) {
       </View>
 
       {/* Barre d'onglets */}
-      <View style={styles.tabs}>
-        <Tab styles={styles} c={c} icon="scan" label="Scanner" active />
-        <Tab styles={styles} c={c} icon="grid-outline" label="Panneaux" onPress={() => navigation.navigate('Signs')} />
-        <Tab styles={styles} c={c} icon="time-outline" label="Historique" onPress={() => navigation.navigate('History')} />
+      <View style={[styles.tabs, dir.row]}>
+        <Tab styles={styles} c={c} icon="scan" label={t('tab.scan')} active />
+        <Tab styles={styles} c={c} icon="grid-outline" label={t('tab.signs')} onPress={() => navigation.navigate('Signs')} />
+        <Tab styles={styles} c={c} icon="time-outline" label={t('tab.history')} onPress={() => navigation.navigate('History')} />
       </View>
     </SafeAreaView>
   );

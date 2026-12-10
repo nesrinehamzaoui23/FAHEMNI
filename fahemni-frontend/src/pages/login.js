@@ -11,9 +11,12 @@ import { colors } from '../colors';
 import { login } from '../api';
 import { useAuth } from '../auth';
 import { useAppTheme } from '../theme';
+import { useLang } from '../i18n';
+import LangSwitch from '../components/langSwitch';
 
 export default function LoginScreen({ navigation, route }) {
   const { c } = useAppTheme();
+  const { t, tMsg, dir } = useLang();
   const { signIn } = useAuth();
   const styles = useMemo(() => makeStyles(c), [c]);
   const registered = route.params?.registered; // vient de l'écran Register
@@ -50,36 +53,37 @@ export default function LoginScreen({ navigation, route }) {
       <SafeAreaView style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <LangSwitch onDark style={{ marginBottom: 16 }} />
             <View style={styles.logo}>
               <LogoMark size={80} />
               <Text style={styles.brand}>FAHEMNI</Text>
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.title}>Welcome Back!</Text>
-              <Text style={styles.sub}>Login to continue your learning journey.</Text>
+              <Text style={[styles.title, dir.text]}>{t('login.title')}</Text>
+              <Text style={[styles.sub, dir.text]}>{t('login.sub')}</Text>
 
               {registered && (
                 <View style={styles.notice}>
-                  <Text style={styles.noticeText}>Account created! Please log in.</Text>
+                  <Text style={styles.noticeText}>{t('login.created')}</Text>
                 </View>
               )}
 
-              <Input label="Email" icon="mail-outline" placeholder="you@example.com" keyboardType="email-address"
+              <Input label={t('field.email')} icon="mail-outline" placeholder="you@example.com" keyboardType="email-address"
                 value={email} onChangeText={setEmail} error={errors.email} />
-              <Input label="Password" icon="lock-closed-outline" placeholder="Your password" secure
+              <Input label={t('field.password')} icon="lock-closed-outline" placeholder={t('login.passwordPh')} secure
                 value={password} onChangeText={setPassword} error={errors.password} />
 
-              <Pressable style={styles.forgot} onPress={() => navigation.navigate('ForgotPassword', { email })}>
-                <Text style={styles.link}>Forgot Password?</Text>
+              <Pressable style={[styles.forgot, dir.end]} onPress={() => navigation.navigate('ForgotPassword', { email })}>
+                <Text style={styles.link}>{t('login.forgot')}</Text>
               </Pressable>
-              {!!serverError && <Text style={styles.serverError}>{serverError}</Text>}
-              <Button label={loading ? 'Please wait...' : 'Login'} onPress={submit} />
+              {!!serverError && <Text style={styles.serverError}>{tMsg(serverError)}</Text>}
+              <Button label={loading ? t('wait') : t('login.submit')} onPress={submit} />
 
-              <View style={styles.row}>
-                <Text style={styles.muted}>Don&apos;t have an account? </Text>
+              <View style={[styles.row, dir.row]}>
+                <Text style={styles.muted}>{t('login.noAccount')}</Text>
                 <Pressable onPress={() => navigation.replace('Register')}>
-                  <Text style={styles.link}>Sign Up</Text>
+                  <Text style={styles.link}>{t('login.signUp')}</Text>
                 </Pressable>
               </View>
             </View>

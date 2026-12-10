@@ -7,9 +7,11 @@ import ScanFrame from '../components/scanFrame';
 import { colors } from '../colors';
 import { useAppTheme } from '../theme';
 import { useAuth } from '../auth';
+import { useLang } from '../i18n';
 
 export default function SplashScreen({ navigation }) {
   const { c, isDark } = useAppTheme();
+  const { t, isRTL } = useLang();
   const { restoreSession } = useAuth();
   const styles = useMemo(() => makeStyles(c), [c]);
   const fade = useRef(new Animated.Value(0)).current;
@@ -41,7 +43,7 @@ export default function SplashScreen({ navigation }) {
           <LogoMark size={110} />
         </ScanFrame>
         <Text style={styles.title}>FAHEMNI</Text>
-        <Text style={styles.slogan}>Pour Chaque Plaque </Text>
+        <Text style={[styles.slogan, { writingDirection: isRTL ? 'rtl' : 'ltr' }]}>{t('splash.slogan')}</Text>
         <View style={styles.icons}>
           <MaterialCommunityIcons name="school-outline" size={22} color={c.muted} />
           <MaterialCommunityIcons name="robot-happy-outline" size={22} color={c.accentText} />

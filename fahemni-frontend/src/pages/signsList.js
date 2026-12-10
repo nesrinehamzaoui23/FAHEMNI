@@ -1,16 +1,30 @@
 // [IA] Écran Panneaux : catalogue des 47 panneaux reconnus, filtrable par catégorie.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, FlatList, ScrollView, StyleSheet, StatusBar, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  Pressable,
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  StatusBar,
+  ActivityIndicator,
+  Platform,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
-import SignBadge from '../components/signBadge';
+import SignBadge, { BORDER } from '../components/signBadge';
 import Button from '../components/button';
 import { colors } from '../colors';
 import { useAppTheme } from '../theme';
 import { getSigns } from '../predict';
+import { useLang, signText } from '../i18n';
+import { speak, stop } from '../speech';
 
 const CATEGORIES = ['Tous', 'Avertissement', 'Interdiction', 'Obligation', 'Indication', 'Feu'];
+const CARD_MIN = 220; // largeur mini d'une carte (grille responsive)
+const GAP = 12;
 
 export default function SignsListScreen({ navigation }) {
   const { c, isDark } = useAppTheme();
@@ -20,6 +34,14 @@ export default function SignsListScreen({ navigation }) {
   const [error, setError] = useState('');
   const [category, setCategory] = useState('Tous');
   const [openId, setOpenId] = useState(null); // panneau déplié
+  const [speakingId, setSpeakingId] = useState(null); // panneau en cours de lecture
+  const { lang, t, tCat, tMsg, dir, isRTL } = useLang();
+
+  // Grille : 1 colonne sur mobile, 2-3 sur tablette, 4+ sur grand écran
+  const { width } = useWindowDimensions();
+  const inner = width - 40; // paddingHorizontal du conteneur
+  const numColumns = Math.max(1, Math.floor((inner + GAP) / (CARD_MIN + GAP)));
+  const cardWidth = numColumns > 1 ? (inner - GAP * (numColumns - 1)) / numColumns : undefined;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,42 +57,76 @@ export default function SignsListScreen({ navigation }) {
 
   useEffect(() => {
     load();
-    return () => Speech.stop();
+    return () => stop();
   }, [load]);
 
   const shown = category === 'Tous' ? signs : signs.filter((s) => s.category === category);
 
   const listen = (s) => {
-    Speech.stop();
-    Speech.speak(`${s.title}. ${s.meaning}`, { language: 'fr-FR' });
+    const id = s.class_id;
+    if (speakingId === id) {
+      stop();
+      setSpeakingId(null);
+      return;
+    }
+    const txt = signText(s, lang);
+    speak(`${txt.title}. ${txt.meaning}`, lang, {
+      onStart: () => setSpeakingId(id),
+      onEnd: () => setSpeakingId((cur) => (cur === id ? null : cur)),
+    });
   };
 
   const renderItem = ({ item }) => {
     const open = openId === item.class_id;
+    const speaking = speakingId === item.class_id;
+    const txt = signText(item, lang);
+    const catColor = BORDER[item.category] ?? colors.gray;
     return (
-      <Pressable style={styles.card} onPress={() => setOpenId(open ? null : item.class_id)}>
-        <View style={styles.row}>
-          <SignBadge value={item.short} category={item.category} />
+      <Pressable
+        style={({ pressed, hovered }) => [
+          styles.card,
+          cardWidth && { width: cardWidth },
+          (pressed || hovered) && styles.cardRaised,
+        ]}
+        onPress={() => setOpenId(open ? null : item.class_id)}
+      >
+        <View style={[styles.row, dir.row]}>
+          <View style={styles.badgeBox}>
+            <SignBadge value={item.short} category={item.category} id={item.class_id} size={52} />
+          </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.titleAr}>{item.title_ar}</Text>
+            <Text style={[styles.title, dir.text]}>{txt.title}</Text>
+            <Text
+              style={[
+                styles.titleAr,
+                { textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'ltr' : 'rtl' },
+              ]}
+            >
+              {txt.other}
+            </Text>
           </View>
           <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
         </View>
 
         {open && (
           <View style={styles.details}>
-            <Text style={styles.category}>{item.category}</Text>
-            <Text style={styles.meaning}>{item.meaning}</Text>
-            {item.tips.map((t) => (
-              <View key={t} style={styles.tipRow}>
+            <Text style={[styles.category, dir.start, { backgroundColor: catColor }]}>{tCat(item.category)}</Text>
+            <Text style={[styles.meaning, dir.text]}>{txt.meaning}</Text>
+            {txt.tips.map((tip) => (
+              <View key={tip} style={[styles.tipRow, dir.row]}>
                 <View style={styles.dot} />
-                <Text style={styles.tip}>{t}</Text>
+                <Text style={[styles.tip, dir.text]}>{tip}</Text>
               </View>
             ))}
-            <Pressable style={styles.listen} onPress={() => listen(item)}>
-              <Ionicons name="volume-medium-outline" size={18} color={c.text} />
-              <Text style={styles.listenText}>Écouter</Text>
+            <Pressable style={[styles.listen, dir.row, speaking && styles.listenActive]} onPress={() => listen(item)}>
+              <Ionicons
+                name={speaking ? 'stop-circle-outline' : 'volume-high'}
+                size={18}
+                color={speaking ? colors.white : colors.night}
+              />
+              <Text style={[styles.listenText, speaking && { color: colors.white }]}>
+                {speaking ? t('stop') : t('listen')}
+              </Text>
             </Pressable>
           </View>
         )}
@@ -81,24 +137,24 @@ export default function SignsListScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
+      <View style={[styles.header, dir.row]}>
         <Pressable style={styles.back} onPress={() => navigation.goBack()}>
-          <Ionicons name="chevron-back" size={22} color={c.text} />
+          <Ionicons name={dir.back} size={22} color={c.text} />
         </Pressable>
-        <Text style={styles.headerTitle}>Panneaux</Text>
+        <Text style={styles.headerTitle}>{t('signs.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
 
       {/* Filtres par catégorie */}
       <View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.chips, dir.row]}>
           {CATEGORIES.map((cat) => (
             <Pressable
               key={cat}
               onPress={() => setCategory(cat)}
               style={[styles.chip, category === cat && styles.chipActive]}
             >
-              <Text style={[styles.chipText, category === cat && styles.chipTextActive]}>{cat}</Text>
+              <Text style={[styles.chipText, category === cat && styles.chipTextActive]}>{tCat(cat)}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -108,16 +164,20 @@ export default function SignsListScreen({ navigation }) {
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.yellow} />
       ) : error ? (
         <View style={styles.center}>
-          <Text style={styles.empty}>{error}</Text>
-          <Button label="Réessayer" onPress={load} style={{ paddingHorizontal: 30 }} />
+          <Text style={styles.empty}>{tMsg(error)}</Text>
+          <Button label={t('retry')} onPress={load} style={{ paddingHorizontal: 30 }} />
         </View>
       ) : (
         <FlatList
+          key={numColumns} // FlatList doit être recréée quand le nombre de colonnes change
           data={shown}
+          numColumns={numColumns}
           keyExtractor={(s) => String(s.class_id)}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+          extraData={speakingId}
+          columnWrapperStyle={numColumns > 1 ? [styles.gridRow, dir.row] : undefined}
+          contentContainerStyle={{ paddingBottom: 24, paddingTop: 4 }}
+          ItemSeparatorComponent={() => <View style={{ height: GAP }} />}
         />
       )}
     </SafeAreaView>
@@ -135,28 +195,57 @@ const makeStyles = (c) =>
     chipActive: { backgroundColor: colors.yellow, borderColor: colors.yellow },
     chipText: { color: c.text, fontSize: 13 },
     chipTextActive: { color: colors.night, fontWeight: '700' },
-    card: { backgroundColor: c.surface, borderRadius: 14, padding: 12 },
+    gridRow: { gap: GAP, alignItems: 'flex-start' },
+    card: {
+      backgroundColor: c.surface,
+      borderRadius: 14,
+      padding: 14,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: c.border,
+      boxShadow: '0 2px 8px rgba(16, 42, 67, 0.08)',
+      transform: [{ translateY: 0 }],
+      ...Platform.select({ web: { transitionProperty: 'transform, box-shadow', transitionDuration: '180ms' }, default: {} }),
+    },
+    cardRaised: { transform: [{ translateY: -4 }], boxShadow: '0 10px 22px rgba(16, 42, 67, 0.18)' },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    title: { color: c.text, fontSize: 15, fontWeight: '700' },
-    titleAr: { color: c.subtext, fontSize: 13, marginTop: 2, textAlign: 'left', writingDirection: 'rtl' },
+    badgeBox: {
+      width: 64,
+      height: 64,
+      borderRadius: 12,
+      backgroundColor: c.field,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    title: { color: c.text, fontSize: 15, fontWeight: '800' },
+    titleAr: { color: c.subtext, fontSize: 13, marginTop: 3, textAlign: 'left', writingDirection: 'rtl' },
     details: { marginTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingTop: 12 },
-    category: { color: c.accentText, fontSize: 11, fontWeight: '700', letterSpacing: 1, marginBottom: 6 },
-    meaning: { color: c.text, fontSize: 13, lineHeight: 19, marginBottom: 8 },
+    category: {
+      color: colors.white,
+      fontSize: 11,
+      fontWeight: '700',
+      marginBottom: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: 10,
+      overflow: 'hidden',
+      alignSelf: 'flex-start',
+    },
+    meaning: { color: c.subtext, fontSize: 13, lineHeight: 19, marginBottom: 8 },
     tipRow: { flexDirection: 'row', gap: 8, marginBottom: 6 },
     dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.yellow, marginTop: 7 },
-    tip: { flex: 1, fontSize: 13, color: c.text, lineHeight: 19 },
+    tip: { flex: 1, fontSize: 13, color: c.subtext, lineHeight: 19 },
     listen: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
-      borderWidth: 1,
-      borderColor: c.border,
+      gap: 8,
+      backgroundColor: colors.yellow,
       borderRadius: 10,
-      paddingVertical: 10,
-      marginTop: 6,
+      paddingVertical: 11,
+      marginTop: 8,
     },
-    listenText: { fontSize: 13, color: c.text, fontWeight: '600' },
+    listenActive: { backgroundColor: colors.night },
+    listenText: { fontSize: 14, color: colors.night, fontWeight: '700' },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
     empty: { color: c.subtext, textAlign: 'center', fontSize: 14 },
   });
